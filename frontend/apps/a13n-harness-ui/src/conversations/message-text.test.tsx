@@ -189,16 +189,26 @@ it("renders stripped and malformed destinations as text without repairing them i
   expect(view.container.querySelector('a[href=""]')).toBeNull();
 });
 
-it("copies original code including newlines", async () => {
+it("wraps each code block independently and copies the original lines", async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
     value: { writeText },
   });
-  render(<MessageText text={'```ts\nconst value = "test";\n```'} />);
-  fireEvent.click(screen.getByRole("button", { name: "Copy code" }));
+  const source = `const value =\n  "${"x".repeat(320)}LONG-LINE-END";\n`;
+  render(<MessageText text={`~~~ts\n${source}~~~\n\n~~~text\nother\n~~~`} />);
+  const [first, second] = screen.getAllByRole("button", {
+    name: "Wrap long lines",
+    pressed: false,
+  });
+  fireEvent.click(first);
+  expect(first.getAttribute("aria-pressed")).toBe("true");
+  expect(second.getAttribute("aria-pressed")).toBe("false");
+  fireEvent.click(screen.getAllByRole("button", { name: "Copy code" })[0]);
   await screen.findByText("Copied");
-  expect(writeText).toHaveBeenCalledWith('const value = "test";\n');
+  expect(writeText).toHaveBeenCalledWith(source);
+  fireEvent.click(first);
+  expect(first.getAttribute("aria-pressed")).toBe("false");
 });
 
 it("waits for a closing fence and does not rerender a complete diagram for later streamed prose", async () => {

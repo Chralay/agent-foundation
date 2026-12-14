@@ -9,7 +9,12 @@ import type { ExtraProps } from "react-markdown";
 import { Button } from "a13n-ui";
 import { HtmlCodePreview } from "a13n-ui/html-code-preview";
 import { markdownCodeText } from "a13n-ui/markdown-extensions";
-import { ArrowsOut, Copy, Code } from "@phosphor-icons/react";
+import {
+  ArrowBendDownLeft,
+  ArrowsOut,
+  Copy,
+  Code,
+} from "@phosphor-icons/react";
 import { ImagePreview } from "../shell/image-preview";
 import { renderDiagram } from "a13n-ui/mermaid-render";
 import { readSkinDiagramTheme } from "a13n-ui/themes";
@@ -143,6 +148,7 @@ export function MarkdownPre({
   const diagram = language.toLowerCase() === "mermaid";
   const complete =
     code?.type === "element" && code.properties.dataClosedDiagram === true;
+  const [wrap, setWrap] = useState(false);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   useEffect(() => {
@@ -152,7 +158,7 @@ export function MarkdownPre({
   }, [copied]);
   // One header row owns every block action; diagrams add Source and Expand
   // before Copy instead of stacking a second toolbar above the canvas.
-  const header = (actions?: ReactNode) => (
+  const header = (actions?: ReactNode, hideSource = false) => (
     <>
       <div className={styles.codeHeader}>
         <span className={styles.codeLanguage}>
@@ -160,6 +166,17 @@ export function MarkdownPre({
         </span>
         <div className={styles.codeActions}>
           {actions}
+          {!diagram && !hideSource && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={t("Wrap long lines")}
+              aria-pressed={wrap}
+              onClick={() => setWrap((current) => !current)}
+            >
+              <ArrowBendDownLeft />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"
@@ -190,6 +207,7 @@ export function MarkdownPre({
   );
   const codeSource = (
     <pre
+      data-wrap={wrap}
       tabIndex={0}
       role="region"
       aria-label={
@@ -212,7 +230,7 @@ export function MarkdownPre({
         >
           {({ actions, preview, hideSource }) => (
             <>
-              {header(actions)}
+              {header(actions, hideSource)}
               {preview}
               {!hideSource && codeSource}
             </>
